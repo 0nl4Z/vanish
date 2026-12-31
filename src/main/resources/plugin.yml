@@ -1,0 +1,14 @@
+name: Vanish
+version: '1.0'
+main: pl.vanish.VanishPlugin
+api-version: '26.3'
+commands:
+  vanish:
+    description: Wlacza i wylacza niewidzialnosc
+    aliases: [v]
+    permission: vanish.use
+permissions:
+  vanish.use:
+    default: op
+  vanish.see:
+    default: op
