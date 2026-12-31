@@ -11,4 +11,4 @@ permissions:
   vanish.use:
     default: op
   vanish.see:
-    default: op
+    default: false

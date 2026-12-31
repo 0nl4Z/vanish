@@ -13,6 +13,8 @@ import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -28,6 +30,19 @@ public final class VanishPlugin extends JavaPlugin implements Listener {
     }
 
     @Override
+    public void onDisable() {
+        for (UUID id : vanished) {
+            Player p = getServer().getPlayer(id);
+            if (p != null) p.removePotionEffect(PotionEffectType.INVISIBILITY);
+        }
+    }
+
+    private void invisible(Player p) {
+        p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY,
+                PotionEffect.INFINITE_DURATION, 0, false, false));
+    }
+
+    @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p)) return true;
         boolean hide = !vanished.remove(p.getUniqueId());
@@ -38,6 +53,8 @@ public final class VanishPlugin extends JavaPlugin implements Listener {
             if (hide) other.hidePlayer(this, p);
             else other.showPlayer(this, p);
         }
+        if (hide) invisible(p);
+        else p.removePotionEffect(PotionEffectType.INVISIBILITY);
         // czasteczki lawy przy znikaniu i pojawianiu
         p.getWorld().spawnParticle(Particle.LAVA, p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4);
         p.sendMessage(Component.text(hide ? "Vanish włączony" : "Vanish wyłączony",
@@ -56,6 +73,7 @@ public final class VanishPlugin extends JavaPlugin implements Listener {
         }
         if (vanished.contains(p.getUniqueId())) {
             e.joinMessage(null);
+            invisible(p);
             for (Player other : getServer().getOnlinePlayers()) {
                 if (!other.equals(p) && !other.hasPermission("vanish.see")) other.hidePlayer(this, p);
             }
@@ -64,7 +82,9 @@ public final class VanishPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent e) {
-        if (vanished.contains(e.getPlayer().getUniqueId())) e.quitMessage(null);
+        if (!vanished.contains(e.getPlayer().getUniqueId())) return;
+        e.quitMessage(null);
+        e.getPlayer().removePotionEffect(PotionEffectType.INVISIBILITY);
     }
 
     @EventHandler(ignoreCancelled = true)
